@@ -55,7 +55,7 @@ def text(d, x, y, s, fnt, fill=INK, anchor="la"):
 # (headline, detail, icon, region)
 LEADS = [
     ("KUNAR SCHOOL BLAST",
-     "Blast beside a middle school in Asadabad kills 7, hurts 97",
+     "Blast beside a middle school in Asadabad kills 10, hurts 110",
      "blast", "CENTRAL ASIA"),
     ("MYANMAR SCHOOL STRIKE",
      "Airstrike on a Magway school kills at least 30; wedding strike kills 17",
@@ -120,7 +120,7 @@ GRID = [
 NUMBERS = [
     ("1,246", "drones Russia says it downed"),
     ("$13.1bn", "Black Friday online sales, US"),
-    ("97", "hurt in Kunar school blast"),
+    ("110", "hurt in Kunar school blast"),
     ("30+", "killed in Myanmar school strike"),
     ("€556bn", "Germany's record 2027 budget"),
     ("33", "Chinese warplanes around Taiwan"),
@@ -309,69 +309,173 @@ def icon(d, name, x, y, c):
     else:
         d.ellipse([x+5, y+5, x+19, y+19], outline=c, width=2)
 
+def icon_scaled(img, name, x, y, c, size=27):
+    """Draw one of the icon() pictograms at an arbitrary pixel size.
+
+    Renders the 24x24 pictogram onto a transparent tile, rescales it,
+    and pastes it onto img, so the pictogram code itself stays untouched.
+    """
+    tile = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    icon(ImageDraw.Draw(tile), name, 0, 0, c)
+    if size != 24:
+        tile = tile.resize((size, size), Image.LANCZOS)
+    img.paste(tile, (int(x), int(y)), tile)
+
+# second pictogram for the first 10 grid stories (headline order)
+SECOND_ICONS = ["chart", "flag", "bank", "mega", "flag",
+                "plane", "scales", "shield", "helmet", "cross"]
+# small pictogram beside each BY THE NUMBERS figure
+NUM_ICONS = ["target", "cart", "cross", "helmet", "chart",
+             "plane", "wave", "heli", "gavel", "boat"]
+
 # ------------------------------------------------------------------ lead scenes
 def scene_blast(d, x, y, w, h):
+    # dusk sky over Asadabad; school at left, blast cloud at right
     d.rectangle([x, y, x+w, y+h], fill=(38, 48, 66))
-    # school building
-    d.rectangle([x+18, y+h-34, x+w-40, y+h-6], fill=(232, 222, 190))
-    d.polygon([(x+14, y+h-34), (x+w-36, y+h-34), (x+w-58, y+h-46), (x+36, y+h-46)], fill=(176, 42, 32))
+    d.rectangle([x, y+h-6, x+w, y+h], fill=(74, 84, 70))
+    # tree at far left
+    d.rectangle([x+6, y+h-18, x+9, y+h-6], fill=(90, 60, 30))
+    d.ellipse([x+1, y+h-28, x+15, y+h-14], fill=(50, 110, 60))
+    # school building with red roof
+    d.rectangle([x+16, y+h-36, x+w-112, y+h-6], fill=(232, 222, 190))
+    d.polygon([(x+12, y+h-36), (x+w-108, y+h-36), (x+w-120, y+h-48), (x+24, y+h-48)], fill=(176, 42, 32))
     for wx in range(5):
-        d.rectangle([x+26+wx*32, y+h-28, x+36+wx*32, y+h-18], fill=(250, 220, 90))
-    # explosion cloud
-    for cx, cy, r, col in ((w-58, 26, 20, (250, 180, 60)), (w-40, 18, 15, (240, 110, 40)),
-                           (w-72, 18, 12, (250, 200, 90)), (w-50, 34, 14, (230, 90, 30))):
+        wx0 = x+24+wx*20
+        d.rectangle([wx0, y+h-30, wx0+10, y+h-20], fill=(250, 220, 90))
+        if wx in (1, 3):  # cracked windows
+            d.line([wx0, y+h-30, wx0+10, y+h-20], fill=(60, 60, 60), width=1)
+            d.line([wx0+10, y+h-30, wx0, y+h-20], fill=(60, 60, 60), width=1)
+    # door, set in the gap between two windows
+    d.rectangle([x+w-149, y+h-22, x+w-139, y+h-6], fill=(90, 60, 40))
+    # smoke plumes rising above the blast
+    for sx, sy, r in ((w-92, 8, 8), (w-72, 9, 8), (w-52, 7, 7), (w-34, 12, 6)):
+        d.ellipse([x+sx-r, y+sy-r, x+sx+r, y+sy+r], fill=(150, 150, 150))
+    # big explosion cloud: layered fireballs
+    for cx, cy, r, col in ((w-84, 24, 16, (250, 200, 90)), (w-64, 20, 17, (250, 180, 60)),
+                           (w-44, 24, 16, (240, 110, 40)), (w-70, 34, 15, (230, 90, 30)),
+                           (w-50, 36, 13, (250, 160, 50)), (w-90, 34, 11, (240, 140, 60))):
         d.ellipse([x+cx-r, y+cy-r, x+cx+r, y+cy+r], fill=col)
-    d.ellipse([x+w-66, y+34, x+w-30, y+h-6], fill=(120, 120, 120))
+    # flame tongues licking up from the cloud
+    d.polygon([(x+w-74, y+2), (x+w-66, y+14), (x+w-58, y+2)], fill=(255, 220, 80))
+    d.polygon([(x+w-52, y+4), (x+w-46, y+14), (x+w-40, y+4)], fill=(255, 200, 60))
+    # debris flying out of the blast
+    for dx, dy in ((w-104, 14), (w-24, 44), (w-112, 30), (w-30, 10)):
+        d.rectangle([x+dx, y+dy, x+dx+4, y+dy+2], fill=(40, 40, 40))
+    # smoke column hugging the ground, right side
+    d.ellipse([x+w-42, y+32, x+w-14, y+h-6], fill=(120, 120, 120))
+    # ambulance arriving at bottom right
+    ax0, ay0 = x+w-88, y+h-20
+    d.rectangle([ax0, ay0, ax0+34, ay0+12], fill=(245, 245, 245))
+    d.rectangle([ax0+34, ay0+4, ax0+46, ay0+12], fill=(245, 245, 245))
+    d.rectangle([ax0+12, ay0+2, ax0+14, ay0+10], fill=(200, 40, 30))
+    d.rectangle([ax0+8, ay0+5, ax0+18, ay0+7], fill=(200, 40, 30))
+    d.ellipse([ax0+6, ay0+10, ax0+12, ay0+16], fill=(30, 30, 30))
+    d.ellipse([ax0+34, ay0+10, ax0+40, ay0+16], fill=(30, 30, 30))
 
 def scene_jet(d, x, y, w, h):
+    # pale sky; school and trees at left, three jets in formation
     d.rectangle([x, y, x+w, y+h], fill=(214, 226, 232))
     d.rectangle([x, y+h-14, x+w, y+h], fill=(120, 140, 110))
-    # school
-    d.rectangle([x+16, y+h-40, x+86, y+h-14], fill=(240, 230, 200))
-    d.polygon([(x+12, y+h-40), (x+90, y+h-40), (x+78, y+h-50), (x+24, y+h-50)], fill=(90, 90, 110))
-    for wx in range(3):
-        d.rectangle([x+24+wx*20, y+h-34, x+34+wx*20, y+h-24], fill=(60, 60, 80))
-    # jet
-    jx, jy = x+w-90, y+16
-    d.polygon([(jx, jy+8), (jx+52, jy), (jx+58, jy+4), (jx+20, jy+10), (jx+52, jy+12), (jx+58, jy+14), (jx, jy+10)], fill=(40, 50, 70))
-    # smoke columns
-    for sx in (x+120, x+150):
-        d.ellipse([sx, y+18, sx+26, y+52], fill=(150, 150, 150))
-        d.ellipse([sx+6, y+8, sx+24, y+30], fill=(170, 170, 170))
+    # school with door and a flag on the roof
+    d.rectangle([x+14, y+h-42, x+92, y+h-14], fill=(240, 230, 200))
+    d.polygon([(x+10, y+h-42), (x+96, y+h-42), (x+84, y+h-52), (x+22, y+h-52)], fill=(90, 90, 110))
+    for wx in range(4):
+        wx0 = x+22+wx*18
+        d.rectangle([wx0, y+h-36, wx0+10, y+h-26], fill=(60, 60, 80))
+    d.rectangle([x+50, y+h-24, x+60, y+h-14], fill=(140, 40, 40))
+    d.line([x+52, y+h-62, x+52, y+h-52], fill=(60, 60, 60), width=2)
+    d.polygon([(x+52, y+h-62), (x+64, y+h-59), (x+52, y+h-56)], fill=(176, 42, 32))
+    # trees
+    for tx in (x+104, x+122):
+        d.rectangle([tx, y+h-28, tx+3, y+h-14], fill=(90, 60, 30))
+        d.ellipse([tx-6, y+h-38, tx+10, y+h-24], fill=(70, 120, 70))
+    # jets in formation with contrails
+    def jet(jx, jy, s, col=(40, 50, 70)):
+        pts = [(0, 8), (52, 0), (58, 4), (20, 10), (52, 12), (58, 14), (0, 10)]
+        d.polygon([(jx+px*s, jy+py*s) for px, py in pts], fill=col)
+        d.line([jx-26*s, jy+6*s, jx, jy+7*s], fill=(255, 255, 255), width=2)
+    jet(x+w-118, y+12, 0.9)
+    jet(x+w-168, y+26, 0.55, (70, 80, 100))
+    jet(x+w-66, y+30, 0.55, (70, 80, 100))
+    # smoke columns rising from the ground
+    for sx, sh in ((138, 30), (160, 38), (184, 26), (206, 34)):
+        d.ellipse([x+sx, y+h-14-sh, x+sx+22, y+h-8], fill=(150, 150, 150))
+        d.ellipse([x+sx+5, y+h-14-sh-8, x+sx+19, y+h-14-sh+4], fill=(170, 170, 170))
+    # birds in the far sky
+    for bx, by in ((30, 10), (44, 16)):
+        d.line([x+bx-4, y+by, x+bx, y+by-3, x+bx+4, y+by], fill=(60, 60, 60), width=1)
 
 def scene_drones(d, x, y, w, h):
+    # night sky over the front: stars, moon glow, drone swarm, flak
     d.rectangle([x, y, x+w, y+h], fill=(16, 28, 52))
     import random
     rnd = random.Random(28)
-    for _ in range(26):
+    for _ in range(36):
         sx = x + rnd.randint(6, w-6)
         sy = y + rnd.randint(4, h//2)
         d.ellipse([sx-1, sy-1, sx+1, sy+1], fill=(255, 255, 220))
-    # drone swarm
-    for i in range(9):
-        dx = x + 30 + i*20
-        dy = y + 22 + (i % 3)*12
-        d.ellipse([dx-3, dy-3, dx+3, dy+3], fill=(255, 210, 80))
-        d.ellipse([dx-1, dy-1, dx+1, dy+1], fill=RED)
-    # tracer fire from ground
-    for tx in (x+40, x+110, x+180):
+    # moon with glow, top right
+    mx, my = x+w-34, y+26
+    d.ellipse([mx-26, my-26, mx+26, my+26], fill=(52, 62, 96))
+    d.ellipse([mx-18, my-18, mx+18, my+18], fill=(200, 200, 180))
+    d.ellipse([mx-12, my-12, mx+12, my+12], fill=(240, 240, 210))
+    # dark ground silhouette
+    d.polygon([(x, y+h), (x, y+h-8), (x+80, y+h-12), (x+160, y+h-7), (x+w, y+h-10), (x+w, y+h)], fill=(10, 16, 30))
+    # drone swarm in two staggered rows, with light trails
+    for row, (dy, count) in enumerate(((22, 8), (40, 6))):
+        for i in range(count):
+            dx = x + 28 + i*18 + (9 if row else 0)
+            d.line([dx-14, y+dy+1, dx-5, y+dy+1], fill=(150, 120, 50), width=1)
+            d.ellipse([dx-3, y+dy-3, dx+3, y+dy+3], fill=(255, 210, 80))
+            d.ellipse([dx-1, y+dy-1, dx+1, y+dy+1], fill=RED)
+    # anti-air burst stars
+    import math
+    for bx, by, r in ((x+58, y+52, 6), (x+138, y+46, 7), (x+198, y+54, 5)):
+        pts = []
+        for k in range(8):
+            a = k*math.pi/4
+            rr = r if k % 2 == 0 else r*0.4
+            pts.append((bx+rr*math.cos(a), by+rr*math.sin(a)))
+        d.polygon(pts, fill=(255, 170, 60))
+    # searchlight beams from the ground
+    d.line([x+20, y+h, x+70, y+10], fill=(120, 140, 180), width=3)
+    d.line([x+w-16, y+h, x+w-70, y+14], fill=(120, 140, 180), width=3)
+    # tracer fire from the ground
+    for tx in (x+40, x+110, x+180, x+215):
         d.line([tx, y+h, tx+14, y+18], fill=(255, 180, 60), width=2)
-    d.ellipse([x+w-46, y+8, x+w-22, y+32], fill=(240, 240, 210))
+        d.ellipse([tx-2, y+h-8, tx+2, y+h-4], fill=(255, 220, 100))
 
 def scene_ballot(d, x, y, w, h):
+    # polling station: big ballot box, papers, voter queue, jets overhead
     d.rectangle([x, y, x+w, y+h], fill=(232, 240, 246))
-    # ballot box
-    d.rectangle([x+16, y+h-34, x+96, y+h-6], fill=(22, 50, 79))
-    d.rectangle([x+10, y+h-42, x+102, y+h-34], fill=(176, 42, 32))
-    d.rectangle([x+48, y+h-46, x+64, y+h-42], fill=(22, 50, 79))
-    # paper going in
-    d.polygon([(x+52, y+8), (x+72, y+8), (x+68, y+h-44), (x+56, y+h-44)], fill=(255, 255, 255))
-    d.line([x+56, y+16, x+68, y+16], fill=RED, width=2)
-    d.line([x+56, y+22, x+68, y+22], fill=INK, width=2)
-    # jets above
-    for jx in (x+130, x+170):
-        d.polygon([(jx, y+16), (jx+34, y+10), (jx+38, y+13), (jx+14, y+18), (jx+34, y+20), (jx+38, y+22), (jx, y+19)], fill=(60, 70, 90))
-    # flag stripes
+    d.rectangle([x, y+h-6, x+w, y+h], fill=(200, 210, 200))
+    # ballot box, larger, with a white check on its front
+    d.rectangle([x+14, y+h-36, x+104, y+h-6], fill=(22, 50, 79))
+    d.rectangle([x+8, y+h-44, x+110, y+h-36], fill=(176, 42, 32))
+    d.rectangle([x+52, y+h-48, x+66, y+h-44], fill=(22, 50, 79))
+    d.line([x+28, y+h-22, x+36, y+h-14, x+52, y+h-28], fill=(255, 255, 255), width=3)
+    # paper sliding into the slot
+    d.polygon([(x+56, y+8), (x+76, y+8), (x+70, y+h-44), (x+60, y+h-44)], fill=(255, 255, 255))
+    d.line([x+60, y+16, x+72, y+16], fill=RED, width=2)
+    d.line([x+60, y+22, x+72, y+22], fill=INK, width=2)
+    # two more ballots floating in
+    d.polygon([(x+94, y+2), (x+110, y+5), (x+106, y+20), (x+90, y+17)], fill=(255, 255, 255))
+    d.line([x+96, y+9, x+103, y+14], fill=RED, width=2)
+    d.polygon([(x+116, y+4), (x+132, y+8), (x+128, y+24), (x+112, y+20)], fill=(255, 255, 255))
+    d.line([x+118, y+11, x+126, y+17], fill=TEAL, width=2)
+    # jets overhead with contrails
+    for jx, jy, s in ((x+168, y+8, 0.7), (x+204, y+16, 0.55)):
+        d.polygon([(jx, jy+8*s), (jx+52*s, jy), (jx+58*s, jy+4*s), (jx+20*s, jy+10*s),
+                   (jx+52*s, jy+12*s), (jx+58*s, jy+14*s), (jx, jy+10*s)], fill=(60, 70, 90))
+        d.line([jx-20*s, jy+6*s, jx, jy+7*s], fill=(255, 255, 255), width=2)
+    # voter queue: three simple figures
+    for qx, qy, col in ((132, h-32, TEAL), (152, h-36, (176, 42, 32)), (170, h-30, NAVY)):
+        d.ellipse([x+qx-5, y+qy-12, x+qx+5, y+qy-2], fill=(240, 200, 160))
+        d.polygon([(x+qx-7, y+qy), (x+qx+7, y+qy), (x+qx+9, y+h-6), (x+qx-9, y+h-6)], fill=col)
+    # VOTE sign board between box and queue
+    d.rectangle([x+107, y+h-26, x+125, y+h-10], fill=(255, 252, 244), outline=NAVY, width=1)
+    d.text((x+116, y+h-22), "VOTE", font=F_B(7), fill=NAVY, anchor="ma")
+    # flag stripes at right
     for i, col in enumerate(((176, 42, 32), (255, 255, 255), (22, 50, 79))):
         d.rectangle([x+w-58, y+34+i*7, x+w-14, y+41+i*7], fill=col)
 
@@ -408,7 +512,7 @@ PINS = [
     (-4, 40, "MADRID", -44, 10),
 ]
 
-def draw_map(d, x, y, w, h):
+def draw_map(d, img, x, y, w, h):
     d.rectangle([x, y, x+w, y+h], fill=SEA)
     def proj(lon, lat):
         px = x + (lon + 170) / 360.0 * w
@@ -427,6 +531,13 @@ def draw_map(d, x, y, w, h):
         d.ellipse([px-3, py-3, px+3, py+3], fill=RED, outline=(255, 255, 255))
         d.text((px+dx, py+dy), label, font=f, fill=NAVY,
                stroke_width=2, stroke_fill=(255, 255, 255))
+    # drawn icons: blast star over Kunar, plane over Kyiv, boat at Hormuz
+    kx, ky = proj(69, 35)
+    icon_scaled(img, "star", kx-26, ky-36, (230, 90, 30), 20)
+    vx, vy = proj(31, 50)
+    icon_scaled(img, "plane", vx+10, vy+12, (250, 200, 60), 20)
+    hx, hy = proj(60, 23)
+    icon_scaled(img, "boat", hx-9, hy-24, TEAL, 18)
 
 # ------------------------------------------------------------------ layout
 def build():
@@ -464,7 +575,7 @@ def build():
     mw = 636
     d.rectangle([M, my, M+mw, my+mh], fill=SEA, outline=LINE, width=1)
     text(d, M+8, my+5, "WHERE IT HAPPENED", F_B(10), fill=NAVY)
-    draw_map(d, M+2, my+20, mw-4, mh-22)
+    draw_map(d, img, M+2, my+20, mw-4, mh-22)
     nx = M + mw + 8
     nw = W - M - nx
     d.rectangle([nx, my, nx+nw, my+mh], fill=CREAM, outline=LINE, width=1)
@@ -476,11 +587,13 @@ def build():
         text(d, cx, cy, num, F_B(15), fill=NAVY)
         for j, ln in enumerate(wrap(d, label, F_R(8), colw-6)):
             text(d, cx, cy+17+j*10, ln, F_R(8), fill=(70, 70, 70))
+        icon_scaled(img, NUM_ICONS[i], cx+colw-22, cy+1, TEAL, 14)
         if i % 2 == 0:
             d.line([nx+8+colw-4, cy+2, nx+8+colw-4, cy+26], fill=LINE, width=1)
 
     # ---- story grid (y 458..898): 5 rows x 9 cols = 45 cells
     gy, gh = 458, 440
+    second_count = [0]
     cols, rows = 9, 5
     cellw = (W - 2*M - (cols-1)*6) // cols
     cellh = (gh - (rows-1)*6) // rows
@@ -489,7 +602,7 @@ def build():
         x = M + c * (cellw + 6)
         y = gy + r * (cellh + 6)
         d.rectangle([x, y, x+cellw, y+cellh], fill=CREAM, outline=LINE, width=1)
-        icon(d, ic, x+4, y+4, NAVY)
+        icon_scaled(img, ic, x+4, y+4, NAVY, 27)
         text(d, x+30, y+6, region, F_B(7), fill=RED)
         hl = wrap(d, head, F_B(9), cellw-10)
         for j, ln in enumerate(hl[:2]):
@@ -497,6 +610,14 @@ def build():
         dl = wrap(d, detail, F_R(8), cellw-10)
         for j, ln in enumerate(dl[:2]):
             text(d, x+5, y+26+len(hl[:2])*12+1+j*10, ln, F_R(8), fill=(70, 70, 70))
+        # second tiny pictogram on the top-10 stories, where it fits
+        if i < 10:
+            if dl and d.textlength(dl[-1], font=F_R(8)) < 68:
+                icon_scaled(img, SECOND_ICONS[i], x+cellw-16, y+cellh-15, TEAL, 12)
+                second_count[0] += 1
+            elif d.textlength(region, font=F_B(7)) < 45:
+                icon_scaled(img, SECOND_ICONS[i], x+cellw-16, y+4, TEAL, 12)
+                second_count[0] += 1
 
     # ---- UTC timeline (y 904..950)
     ty, th = 904, 46
@@ -524,6 +645,7 @@ def build():
     # ---- footer
     text(d, W//2, 1006, "All 49 stories happened or were first reported on Saturday 28 November 2026  •  Sources: AP, Reuters, AFP, Adobe Analytics",
          F_R(9), fill=(90, 90, 90), anchor="ma")
+    print("second pictograms placed:", second_count[0])
     return img
 
 if __name__ == "__main__":
